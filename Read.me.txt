@@ -1,0 +1,302 @@
+1. Instalação
+No Termux (Android)
+bash
+
+
+
+pkg update && pkg upgrade -y
+pkg install python -y
+No Linux (Debian/Ubuntu)
+bash
+
+
+
+sudo apt update && sudo apt install python3 -y
+Salvar o script
+Copie o código completo da resposta anterior e salve num arquivo chamado consultabr.py:
+
+bash
+
+
+
+nano consultabr.py        # cola o código, Ctrl+O salva, Ctrl+X sai
+chmod +x consultabr.py    # dá permissão de execução
+Teste se funcionou:
+
+bash
+
+
+
+python3 consultabr.py cpf 111.444.777-35
+Saída esperada:
+
+
+
+
+CPF      : 111.444.777-35
+Situacao : VALIDO OK
+2. Comandos um a um
+🪪 CPF — valida e gera
+bash
+
+
+
+# validar um CPF (com ou sem pontuação)
+python3 consultabr.py cpf 111.444.777-35
+python3 consultabr.py cpf 12345678909
+
+# gerar CPF válido (o argumento é a UF de emissão)
+python3 consultabr.py cpf --gerar
+python3 consultabr.py cpf --gerar SP
+python3 consultabr.py cpf --gerar RJ
+🏢 CNPJ — valida, gera e consulta a empresa
+bash
+
+
+
+# validar (só o algoritmo, offline)
+python3 consultabr.py cnpj 19131243000197
+
+# validar E consultar dados da empresa (nome, situação, sócios...) — precisa de internet
+python3 consultabr.py cnpj 19131243000197
+Esse CNPJ de exemplo existe (é o da BrasilAPI), então você verá um dump com:
+
+
+
+
+CNPJ     : 19.131.243/0001-97
+Situacao : VALIDO OK
+
+>> Empresa 19.131.243/0001-97
+  razao_social: FOCUS PARTICIPACOES LTDA
+  ...
+bash
+
+
+
+# gerar um CNPJ válido para testes
+python3 consultabr.py cnpj --gerar
+
+# validar sem consultar a internet
+python3 consultabr.py cnpj 19131243000197 --offline
+⚠️ A consulta de CNPJ consome créditos da ReceitaWS no fallback (3/min). A BrasilAPI é o caminho principal e não tem esse limite.
+
+🏦 Banco — código COMPE → nome
+bash
+
+
+
+# consultar pelo código
+python3 consultabr.py banco 341        # Itaú
+python3 consultabr.py banco 260        # Nubank
+python3 consultabr.py banco 380        # PicPay
+
+# listar bancos (todos ou filtrando por nome)
+python3 consultabr.py banco --listar
+python3 consultabr.py banco --listar nubank
+python3 consultabr.py banco --listar itau
+🚗 Placa — valida, converte, gera e consulta
+Validação de formato e conversão Mercosul:
+
+bash
+
+
+
+# placa antiga
+python3 consultabr.py placa ABC1234
+# Placa    : ABC1234  [antiga]
+# Mercosul : ABC1C34
+
+# placa já no padrão Mercosul
+python3 consultabr.py placa ABC1C34
+# Placa    : ABC1C34  [mercosul]
+
+# placa inválida dá erro
+python3 consultabr.py placa A1B2C3D
+# [!] Formato de placa invalido
+Gerador de placas para teste:
+
+bash
+
+
+
+# uma placa antiga aleatória
+python3 consultabr.py placa --gerar
+
+# 5 placas Mercosul
+python3 consultabr.py placa --gerar --mercosul --quantidade 5
+
+# placas dentro da faixa real de séries de SP
+python3 consultabr.py placa --gerar --uf SP
+Consulta de dados do veículo (precisa de tokens APIBrasil):
+
+bash
+
+
+
+python3 consultabr.py placa ABC1234 --consultar
+Se você não configurou os tokens, ele te mostra as instruções na tela.
+
+📮 CEP — consulta endereço
+bash
+
+
+
+python3 consultabr.py cep 01310-100
+python3 consultabr.py cep 01001000     # sem hífen também funciona
+Saída:
+
+
+
+
+>> CEP 01310-100
+  cep      : 01310100
+  state    : SP
+  city     : São Paulo
+  ...
+💰 FIPE — preço de veículos
+bash
+
+
+
+# modo interativo (menus de marca → modelo → ano)
+python3 consultabr.py fipe --interativo
+📄 Saída JSON para automação
+Qualquer comando aceita --json na frente, útil para scripts:
+
+bash
+
+
+
+python3 consultabr.py --json cpf 111.444.777-35
+python3 consultabr.py --json cnpj 19131243000197
+python3 consultabr.py --json banco 341
+python3 consultabr.py --json placa --gerar --mercosul
+python3 consultabr.py --json cep 01310100
+3. Configurando a consulta de placa (APIBrasil)
+Só a consulta de dados do veículo e débitos precisam de conta. O resto funciona sem nada.
+
+Crie conta grátis em https://app.apibrasil.io
+Menu Minhas APIs → API Placa Dados (plano free = 100 consultas/dia)
+Copie o DeviceToken e o BearerToken
+Exporte como variáveis de ambiente (no Termux, rode no mesmo terminal ou adicione ao ~/.bashrc):
+bash
+
+
+
+export APIBRASIL_DEVICE_TOKEN='seu_device_token_aqui'
+export APIBRASIL_BEARER_TOKEN='seu_bearer_token_aqui'
+Depois:
+
+bash
+
+
+
+python3 consultabr.py placa ABC1234 --consultar
+💡 O --debitos (IPVA/multas) usa o mesmo login, mas esse recurso da APIBrasil é pago/"sob consulta" — se o endpoint mudar, ajuste com export APIBRASIL_URL_DEBITOS='nova_url'.
+
+4. Dicas rápidas
+
+
+Problema	Solução
+command not found	use python3 (não python) ou rode pkg install python -y
+Sem internet	só cpf, cnpj --offline, banco (fallback), placa --gerar e validação de placa funcionam
+"Tokens não configurados"	veja a seção 3 acima
+Cores estranhas no output	normal se você redirecionar para arquivo (> saida.txt)
+Ajuda rápida	python3 consultabr.py -h ou python3 consultabr.py placa -h
+Atalho opcional — para rodar só consultabr ... em vez de python3 consultabr.py ..., crie um alias:
+
+bash
+
+
+
+echo "alias consultabr='python3 $(pwd)/consultabr.py'" >> ~/.bashrc
+source ~/.bashrc
+consultabr cpf 111.444.777-35
+Exemplo de sessão completa
+bash
+
+
+
+$ python3 consultabr.py cpf --gerar SP
+[+] CPF gerado: 415.928.718-08
+
+$ python3 consultabr.py banco 341
+>> Banco 341
+  code    : 341
+  name    : BANCO ITAU UNIBANCO S.A.
+  ispb    : 60701190
+  _fonte  : BrasilAPI
+
+$ python3 consultabr.py placa --gerar --uf SP --mercosul --quantidade 3
+Placas geradas (formato Mercosul - faixa SP):
+    1 GDC6H21
+    2 GFA2J03
+    3 GEK9B77
+
+$ python3 consultabr.py cep 01310-100
+>> CEP 01310-100
+  cep      : 01310100
+  state    : SP
+  city     : São Paulo
+  neighborhood : Bela Vista
+  street   : Avenida Paulista
+
+
+
+Instalação (Termux / Linux)
+bash
+
+
+
+# Termux
+pkg update && pkg install python -y
+
+# Linux (Debian/Ubuntu)
+sudo apt install python3 -y
+
+# baixar/salvar o script como consultabr.py e dar permissão
+chmod +x consultabr.py
+Uso
+bash
+
+
+
+python3 consultabr.py cpf 111.444.777-35        # valida CPF
+python3 consultabr.py cpf --gerar SP            # gera CPF válido (SP)
+python3 consultabr.py cnpj 19131243000197       # valida + consulta a empresa
+python3 consultabr.py cnpj --gerar              # gera CNPJ válido
+python3 consultabr.py banco 341                 # código → nome do banco
+python3 consultabr.py banco --listar nubank     # busca banco por nome
+python3 consultabr.py placa ABC1234             # valida formato + converte Mercosul
+python3 consultabr.py placa ABC1234 --consultar # + dados do veículo (APIBrasil)
+python3 consultabr.py fipe --interativo         # preço FIPE por menu
+python3 consultabr.py cnpj 19131243000197 --json  # saída JSON (automação)
+Para a consulta de placa, crie conta grátis em app.apibrasil.io → "Minhas APIs" → API Placa Dados e exporte os tokens:
+
+bash
+
+
+
+export APIBRASIL_DEVICE_TOKEN='seu_device_token'
+export APIBRASIL_BEARER_TOKEN='seu_bearer_token'
+Observações
+CPF/CNPJ: validação é o algoritmo oficial (dígitos verificadores), 100% offline. O CNPJ já suporta o novo formato alfanumérico da Receita Federal (A=10…Z=35).
+Bancos: fonte primária é a BrasilAPI (dados oficiais COMPE/ISPB); se ela cair, usa a base offline embutida (~50 bancos).
+Placa: valida formato antigo e Mercosul e converte para o padrão novo (tabela CONTRAN). Dados do veículo (RENAVAM/chassi) hoje só existem via API com token — o script usa o plano free da APIBrasil; se o endpoint mudar, a URL é ajustável via APIBRASIL_URL.
+LGPD: placa/CNPJ/CPF são dados pessoais — use apenas dentro da sua autorização (o script já traz o aviso no cabeçalho).
+
+
+
+O que foi adicionado
+
+
+Comando	Fonte	Custo
+cep 01310-100	BrasilAPI → fallback ViaCEP	grátis, sem chave
+placa --gerar [--uf SP] [--mercosul] [--quantidade N]	offline (regras CONTRAN + faixas por UF)	grátis
+placa ABC1234 --debitos	APIBrasil (debitos-v4)	pago/sob consulta
+Detalhes técnicos do gerador de placas (fiel à norma):
+
+Mercosul: 3 letras sem I/O/Q (evita ambiguidade visual) + dígito + 4ª letra restrita a A–J (Res. 780/2019, correspondência 0→A…9→J) + 2 dígitos.
+Antiga com --uf: sorteia a série de letras dentro da faixa oficial do estado (ex.: SP = BFA–GKI, PR = AAA–BEZ, MG = GKL–HOK, RJ = LDD–LEP…) usando conversão base-26 — a placa gerada cai numa faixa que o Detran daquele estado realmente emite.
+Sobre débitos veiculares (transparência importante): não existe API pública gratuita — os Detrans exigem captcha ou convênio (o WSDenatran do SERPRO só via contrato). O comando está integrado ao endpoint da APIBrasil, mas ele fica em regime "sob consulta" (pago) mesmo no plano free. Alternativas: Celcoin (tem sandbox grátis para testes) e Zapay (paga). Se preferir, posso trocar a implementação para o formato da Celcoin.
